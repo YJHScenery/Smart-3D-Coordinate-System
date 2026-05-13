@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.30.1)
-project(Qt_Quick_Assets)
+project(Smart_3D_Coordinate_System)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_AUTOMOC ON)

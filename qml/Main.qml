@@ -9,8 +9,8 @@ Window {
     width: 1280
     height: 720
     visible: true
-    color: "#05070d"
-    title: "Qt Quick 3D Coordinate System"
+    color: "#0A0F18"
+    title: "Smart 3D Coordinate System"
 
     property vector3d initialCameraPosition: Qt.vector3d(10, 10, 10)
     property vector3d initialCameraTarget: Qt.vector3d(0, 0, 0)
@@ -26,6 +26,8 @@ Window {
     property real minorLinePixels: 0.6
     property real majorLinePixels: 1.2
     property real axisLinePixels: 3.0
+    property real gridExtent: 60
+    property int maxGridLines: 241
 
     function updateGridStep() {
         var dx = camera.position.x
@@ -73,23 +75,33 @@ Window {
     }
 
     function addCube() {
+        var pos = zUpToScene(Qt.vector3d(2.5, 1.5, 2.5))
         objectsModel.append({
             kind: "cube",
-            x: 2.5,
-            y: 1.5,
-            z: 2.5,
+            x: pos.x,
+            y: pos.y,
+            z: pos.z,
             size: 0.5
         })
     }
 
     function addSphere() {
+        var pos = zUpToScene(Qt.vector3d(-2.5, 2.0, -2.5))
         objectsModel.append({
             kind: "sphere",
-            x: -2.5,
-            y: 2.0,
-            z: -2.5,
+            x: pos.x,
+            y: pos.y,
+            z: pos.z,
             radius: 0.3
         })
+    }
+
+    function sceneToZUp(pos) {
+        return Qt.vector3d(pos.x, pos.z, pos.y)
+    }
+
+    function zUpToScene(pos) {
+        return Qt.vector3d(pos.x, pos.z, pos.y)
     }
 
     Component.onCompleted: resetView()
@@ -99,7 +111,7 @@ Window {
         id: view
         anchors.fill: parent
         environment: SceneEnvironment {
-            clearColor: "#05070d"
+            clearColor: "#0A0F18"
             backgroundMode: SceneEnvironment.Color
         }
         camera: camera
@@ -129,19 +141,22 @@ Window {
 
             GridPlane {
                 id: gridXZ
-                extent: 20
+                extent: root.gridExtent
                 step: root.gridStep
+                maxLines: root.maxGridLines
             }
 
             GridPlane {
-                extent: 20
+                extent: root.gridExtent
                 step: root.gridStep
+                maxLines: root.maxGridLines
                 eulerRotation.x: 90
             }
 
             GridPlane {
-                extent: 20
+                extent: root.gridExtent
                 step: root.gridStep
+                maxLines: root.maxGridLines
                 eulerRotation.z: 90
             }
 
@@ -243,9 +258,10 @@ Window {
                 }
                 var hit = view.pick(mouse.x, mouse.y)
                 if (hit && hit.objectHit) {
-                    root.coordX = hit.scenePosition.x
-                    root.coordY = hit.scenePosition.y
-                    root.coordZ = hit.scenePosition.z
+                    var zUp = root.sceneToZUp(hit.scenePosition)
+                    root.coordX = zUp.x
+                    root.coordY = zUp.y
+                    root.coordZ = zUp.z
                 }
             }
         }
@@ -302,11 +318,13 @@ Window {
         id: planeRoot
         property real extent: 20
         property real step: 1.0
-        property color majorColor: "#5b6f85"
-        property color minorColor: "#3a4a5e"
+        property int maxLines: 241
+        property color majorColor: "#2f3b4b"
+        property color minorColor: "#1c2634"
         property real minorThickness: root.unitsPerPixel(root.orbitDistance) * root.minorLinePixels
         property real majorThickness: root.unitsPerPixel(root.orbitDistance) * root.majorLinePixels
-        readonly property int lineCount: Math.floor(extent / Math.max(step, 0.05)) * 2 + 1
+        readonly property int desiredLines: Math.floor(extent / Math.max(step, 0.05)) * 2 + 1
+        readonly property int lineCount: Math.min(desiredLines, maxLines)
         readonly property real majorEvery: Math.max(step * 5, 0.5)
 
         function isMajor(offset) {
@@ -375,32 +393,32 @@ Window {
         property real arrowLength: 1.2
         property real arrowRadius: 0.22
 
-        AxisLine { length: axisLength; thickness: axisThickness; color: "#ff2a2a"; axis: Qt.vector3d(1, 0, 0) }
-        AxisLine { length: axisLength; thickness: axisThickness; color: "#2aff2a"; axis: Qt.vector3d(0, 1, 0) }
-        AxisLine { length: axisLength; thickness: axisThickness; color: "#2a5bff"; axis: Qt.vector3d(0, 0, 1) }
+        AxisLine { length: axisLength; thickness: axisThickness; color: "#E0E7FF"; axis: Qt.vector3d(1, 0, 0) }
+        AxisLine { length: axisLength; thickness: axisThickness; color: "#9CA3AF"; axis: Qt.vector3d(0, 0, 1) }
+        AxisLine { length: axisLength; thickness: axisThickness; color: "#4B5563"; axis: Qt.vector3d(0, 1, 0) }
 
-        AxisLine { length: axisLength; thickness: axisThickness; color: "#ff2a2a"; axis: Qt.vector3d(-1, 0, 0) }
-        AxisLine { length: axisLength; thickness: axisThickness; color: "#2aff2a"; axis: Qt.vector3d(0, -1, 0) }
-        AxisLine { length: axisLength; thickness: axisThickness; color: "#2a5bff"; axis: Qt.vector3d(0, 0, -1) }
+        AxisLine { length: axisLength; thickness: axisThickness; color: "#E0E7FF"; axis: Qt.vector3d(-1, 0, 0) }
+        AxisLine { length: axisLength; thickness: axisThickness; color: "#9CA3AF"; axis: Qt.vector3d(0, 0, -1) }
+        AxisLine { length: axisLength; thickness: axisThickness; color: "#4B5563"; axis: Qt.vector3d(0, -1, 0) }
 
         AxisArrow {
-            color: "#ff2a2a"
+            color: "#E0E7FF"
             direction: Qt.vector3d(1, 0, 0)
             offset: Qt.vector3d(axisLength, 0, 0)
             length: arrowLength
             radius: arrowRadius
         }
         AxisArrow {
-            color: "#2aff2a"
-            direction: Qt.vector3d(0, 1, 0)
-            offset: Qt.vector3d(0, axisLength, 0)
+            color: "#9CA3AF"
+            direction: Qt.vector3d(0, 0, 1)
+            offset: Qt.vector3d(0, 0, axisLength)
             length: arrowLength
             radius: arrowRadius
         }
         AxisArrow {
-            color: "#2a5bff"
-            direction: Qt.vector3d(0, 0, 1)
-            offset: Qt.vector3d(0, 0, axisLength)
+            color: "#4B5563"
+            direction: Qt.vector3d(0, 1, 0)
+            offset: Qt.vector3d(0, axisLength, 0)
             length: arrowLength
             radius: arrowRadius
         }
