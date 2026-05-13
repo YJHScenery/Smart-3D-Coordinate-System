@@ -23,6 +23,9 @@ Window {
     property real orbitYaw: 45
     property real orbitPitch: 35
     property real orbitDistance: 17
+    property real minorLinePixels: 0.6
+    property real majorLinePixels: 1.2
+    property real axisLinePixels: 3.0
 
     function updateGridStep() {
         var dx = camera.position.x
@@ -57,6 +60,16 @@ Window {
         camera.position = Qt.vector3d(x, y, z)
         camera.lookAt(initialCameraTarget)
         updateGridStep()
+    }
+
+    function unitsPerPixel(distance) {
+        var h = view.height
+        if (h <= 0) {
+            return 0.001
+        }
+        var fovRad = camera.fieldOfView * Math.PI / 180.0
+        var frustumHeight = 2.0 * distance * Math.tan(fovRad / 2.0)
+        return frustumHeight / h
     }
 
     function addCube() {
@@ -111,6 +124,7 @@ Window {
 
             AxisHelper {
                 axisLength: 50
+                axisThickness: root.unitsPerPixel(root.orbitDistance) * root.axisLinePixels
             }
 
             GridPlane {
@@ -290,8 +304,8 @@ Window {
         property real step: 1.0
         property color majorColor: "#5b6f85"
         property color minorColor: "#3a4a5e"
-        property real minorThickness: 0.02
-        property real majorThickness: 0.04
+        property real minorThickness: root.unitsPerPixel(root.orbitDistance) * root.minorLinePixels
+        property real majorThickness: root.unitsPerPixel(root.orbitDistance) * root.majorLinePixels
         readonly property int lineCount: Math.floor(extent / Math.max(step, 0.05)) * 2 + 1
         readonly property real majorEvery: Math.max(step * 5, 0.5)
 
@@ -361,13 +375,13 @@ Window {
         property real arrowLength: 1.2
         property real arrowRadius: 0.22
 
-        AxisLine { length: axisLength; color: "#ff2a2a"; axis: Qt.vector3d(1, 0, 0) }
-        AxisLine { length: axisLength; color: "#2aff2a"; axis: Qt.vector3d(0, 1, 0) }
-        AxisLine { length: axisLength; color: "#2a5bff"; axis: Qt.vector3d(0, 0, 1) }
+        AxisLine { length: axisLength; thickness: axisThickness; color: "#ff2a2a"; axis: Qt.vector3d(1, 0, 0) }
+        AxisLine { length: axisLength; thickness: axisThickness; color: "#2aff2a"; axis: Qt.vector3d(0, 1, 0) }
+        AxisLine { length: axisLength; thickness: axisThickness; color: "#2a5bff"; axis: Qt.vector3d(0, 0, 1) }
 
-        AxisLine { length: axisLength; color: "#ff2a2a"; axis: Qt.vector3d(-1, 0, 0) }
-        AxisLine { length: axisLength; color: "#2aff2a"; axis: Qt.vector3d(0, -1, 0) }
-        AxisLine { length: axisLength; color: "#2a5bff"; axis: Qt.vector3d(0, 0, -1) }
+        AxisLine { length: axisLength; thickness: axisThickness; color: "#ff2a2a"; axis: Qt.vector3d(-1, 0, 0) }
+        AxisLine { length: axisLength; thickness: axisThickness; color: "#2aff2a"; axis: Qt.vector3d(0, -1, 0) }
+        AxisLine { length: axisLength; thickness: axisThickness; color: "#2a5bff"; axis: Qt.vector3d(0, 0, -1) }
 
         AxisArrow {
             color: "#ff2a2a"
